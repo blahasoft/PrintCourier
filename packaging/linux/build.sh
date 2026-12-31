@@ -32,7 +32,7 @@ cat > "$root/DEBIAN/control" <<CONTROL
 Package: printcourier
 Version: $version
 Architecture: $deb
-Maintainer: Jan Bláha <https://github.com/blahasoft/PrintCourier>
+Maintainer: Jan Bláha <info@blahasoft.cz>
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Depends: libc6, libstdc++6, zlib1g, libssl3t64 | libssl3 | libssl1.1, ca-certificates, libfontconfig1, libx11-6, libice6, libsm6
 Recommends: cups, xdg-utils, libnotify-bin

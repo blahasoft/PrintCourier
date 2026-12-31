@@ -31,16 +31,28 @@ public sealed class Updates(HttpClient http, Uri? api = null)
         }
 
         answer.EnsureSuccessStatusCode();
-        var release = await answer.Content.ReadFromJsonAsync<Release>(cancel) ?? throw new JsonException("empty answer");
+        var release = await answer.Content.ReadFromJsonAsync<Release>(MessageCodec.Json, cancel) ?? throw new JsonException("empty answer");
         if (!Version.TryParse(release.Tag.TrimStart('v'), out var version) || !Version.TryParse(currentVersion, out var current) || version <= current)
         {
             return null;
+        }
+
+        if (release.Page is not { IsAbsoluteUri: true, Scheme: "https", Host: "github.com" })
+        {
+            throw new JsonException("the page of the release is not on GitHub"); // the agent opens it for the user
         }
 
         var asset = release.Assets.FirstOrDefault(a => a.Name == fileName);
         return new Update(version, release.Page, asset?.Address,
             asset?.Digest is { } digest && digest.StartsWith("sha256:", StringComparison.Ordinal) ? digest["sha256:".Length..] : null);
     }
+
+    /// <summary>
+    /// Is the downloaded program really the offered version? The publisher signs other programs as well, and older versions with
+    /// known mistakes stay signed for ever.
+    /// </summary>
+    public static bool IsOffered(string? product, string? productVersion, Update update) =>
+        product == AgentApp.Name && Version.TryParse(productVersion, out var version) && version == update.Version;
 
     /// <summary>Downloads the file and checks its hash; a file that does not match is deleted.</summary>
     public async Task DownloadAsync(Update update, string target, CancellationToken cancel)
@@ -117,5 +129,5 @@ public sealed class Updates(HttpClient http, Uri? api = null)
         [property: JsonPropertyName("assets")] IReadOnlyList<Asset> Assets);
 
     private sealed record Asset([property: JsonPropertyName("name")] string Name, [property: JsonPropertyName("browser_download_url")] Uri Address,
-        [property: JsonPropertyName("digest")] string? Digest);
+        [property: JsonPropertyName("digest")] string? Digest = null);
 }

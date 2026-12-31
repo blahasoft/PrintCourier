@@ -121,7 +121,8 @@ internal static class SystemActions
 
     /// <summary>A notification of the desktop; without notify-send the text stays in the window and in the log.</summary>
     public static void Notify(string title, string text, NoticeKind kind) => Run("notify-send", "--app-name", AgentApp.Name,
-        "--icon", "printcourier", "--urgency", kind == NoticeKind.Error ? "critical" : "normal", "--", title, text);
+        "--icon", "printcourier", "--urgency", kind == NoticeKind.Error ? "critical" : "normal", "--", title,
+        text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")); // the text can have markup, also links and pictures
 
     private static void Run(string program, params string[] arguments)
     {

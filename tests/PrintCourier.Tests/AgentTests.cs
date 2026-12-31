@@ -97,7 +97,7 @@ public sealed class AgentTests
     public async Task Finds_and_checks_a_new_version()
     {
         var content = "new version"u8.ToArray();
-        var tag = "v2.1.0";
+        var (tag, page) = ("v2.1.0", "https://github.com/blahasoft/PrintCourier/releases/tag/v2.1.0");
         var hash = Convert.ToHexStringLower(SHA256.HashData(content));
         var (app, address) = await Net.StartAsync(a =>
         {
@@ -106,7 +106,7 @@ public sealed class AgentTests
                 : Results.Text(JsonSerializer.Serialize(new
                 {
                     tag_name = tag,
-                    html_url = "https://example.com/release",
+                    html_url = page,
                     assets = new[] { new { name = "PrintCourier.exe", browser_download_url = $"{http.Request.Scheme}://{http.Request.Host}/file", digest = $"sha256:{hash}" } },
                 }), "application/json"));
             a.MapGet("/file", () => Results.Bytes(content));
@@ -126,5 +126,7 @@ public sealed class AgentTests
         Assert.Null((await updates.FindAsync("2.0.0", "other", default))!.File);
         Assert.Null(await updates.FindAsync("2.1.0", "PrintCourier.exe", default));
         Assert.Null(await new Updates(client, new Uri(address, "missing")).FindAsync("2.0.0", "PrintCourier.exe", default));
+        page = @"file:///\\evil.example\share\x.exe";
+        await Assert.ThrowsAsync<JsonException>(() => updates.FindAsync("2.0.0", "PrintCourier.exe", default));
     }
 }

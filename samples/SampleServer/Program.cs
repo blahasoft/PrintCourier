@@ -1,6 +1,7 @@
 // Sample server for PrintCourier: pairing, list of printers and printing from a web page. See docs/protocol.md.
 // It is a starting point, not a finished product: anybody who can open its page can print, so add a login before you put it
-// on the internet, and serve it over https (the agent refuses http, except on the same computer).
+// on the internet, and serve it over https (the agent refuses http, except on the same computer). Then set AllowedHosts to the
+// name of your server.
 //
 //   dotnet run --project samples/SampleServer        then open http://localhost:5080
 
@@ -10,8 +11,18 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.RateLimiting;
 
-var app = WebApplication.CreateBuilder(args).Build();
+var builder = WebApplication.CreateBuilder(args);
+// A site on the internet can point its own name at this computer (DNS rebinding); it must not get an answer.
+builder.Configuration["AllowedHosts"] ??= "localhost;127.0.0.1";
+// Nobody may try one pairing code after another.
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddFixedWindowLimiter("pairing", window => (window.PermitLimit, window.Window) = (10, TimeSpan.FromMinutes(1)));
+});
+var app = builder.Build();
 var codes = new ConcurrentDictionary<string, DateTime>(); // pairing code -> valid until
 var agents = new ConcurrentDictionary<string, Agent>(); // connected agents by the hash of their key
 var keys = KeyFile.Load(); // hash of a key -> name of the computer
@@ -29,6 +40,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
+app.UseRateLimiter();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -36,7 +48,7 @@ app.UseStaticFiles();
 
 app.MapPost("/api/printcourier/v1/pair", (PairRequest request) =>
 {
-    if (!codes.TryRemove(request.Code.Trim().ToUpperInvariant(), out var validUntil) || validUntil < DateTime.UtcNow)
+    if (!codes.TryRemove((request.Code ?? "").Trim().ToUpperInvariant(), out var validUntil) || validUntil < DateTime.UtcNow)
     {
         return Results.Problem("The code is not valid. Create a new one.", statusCode: 400);
     }
@@ -45,7 +57,7 @@ app.MapPost("/api/printcourier/v1/pair", (PairRequest request) =>
     keys[KeyFile.Hash(key)] = request.Computer;
     KeyFile.Save(keys);
     return Results.Ok(new { key, name = "Sample server" });
-});
+}).RequireRateLimiting("pairing");
 
 app.Map("/api/printcourier/v1/socket", async (HttpContext context) =>
 {
@@ -77,6 +89,11 @@ app.MapPost("/api/code", () =>
 {
     const string letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // without letters that look alike
     var code = RandomNumberGenerator.GetString(letters, 8);
+    foreach (var old in codes.Where(c => c.Value < DateTime.UtcNow))
+    {
+        codes.TryRemove(old);
+    }
+
     codes[code] = DateTime.UtcNow.AddMinutes(10);
     return new { code };
 });
@@ -213,7 +230,7 @@ internal sealed class Agent(WebSocket socket, string id)
     }
 }
 
-internal sealed record PairRequest(string Code, string Computer, string? Os, int Protocol);
+internal sealed record PairRequest(string? Code, string Computer, string? Os, int Protocol);
 
 internal sealed record PrintRequest(string Agent, string Printer, string Format, string Data, string? Title);
 

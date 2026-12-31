@@ -153,6 +153,12 @@ public sealed class ServerClient
         {
             throw new ArgumentException(Lang.T("The server address must start with https://.", "Adresa serveru musí začínat https://."));
         }
+
+        if (server.UserInfo.Length > 0)
+        {
+            // https://shop.example@evil.example leads to evil.example
+            throw new ArgumentException(Lang.T("The server address must not have a name before @.", "V adrese serveru nesmí být jméno před zavináčem."));
+        }
     }
 
     /// <summary>
@@ -168,7 +174,7 @@ public sealed class ServerClient
         if (answer.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed))
         {
             var paired = await ReadAsync<PairAnswer>(answer, cancel);
-            return new Pairing(root, ServerKind.V1, paired.Key, paired.Name);
+            return new Pairing(root, ServerKind.V1, paired.Key, Name(paired.Name));
         }
 
         using var older = await http.PostAsJsonAsync(Address(root, ServerKind.Expedice, "pair"),
@@ -179,8 +185,10 @@ public sealed class ServerClient
         }
 
         var expedice = await ReadAsync<ExpedicePairAnswer>(older, cancel);
-        return new Pairing(root, ServerKind.Expedice, expedice.Klic, expedice.Firma);
+        return new Pairing(root, ServerKind.Expedice, expedice.Klic, Name(expedice.Firma));
     }
+
+    private static string? Name(string? name) => name is null ? null : Untrusted.Line(name, 100);
 
     private static Uri Address(Uri root, ServerKind kind, string what) => new(root, (kind, what) switch
     {
@@ -203,10 +211,17 @@ public sealed class ServerClient
                 throw new InvalidOperationException(Lang.T("Too many attempts. Try again in a minute.", "Příliš mnoho pokusů. Zkuste to znovu za minutu."));
             }
 
+            if ((int)answer.StatusCode is >= 300 and < 400)
+            {
+                // The code and the key are for the server the user typed, not for the one it points to.
+                throw new InvalidOperationException(Lang.T($"The server is at another address: {Untrusted.Line(answer.Headers.Location?.ToString() ?? "?", 200)}",
+                    $"Server je na jiné adrese: {Untrusted.Line(answer.Headers.Location?.ToString() ?? "?", 200)}"));
+            }
+
             var problem = await answer.Content.ReadFromJsonAsync<Problem>(MessageCodec.Json, cancel);
             if ((problem?.Detail ?? problem?.Title) is { Length: > 0 } text)
             {
-                throw new InvalidOperationException(text);
+                throw new InvalidOperationException(Untrusted.Line(text, 300));
             }
         }
         catch (JsonException)

@@ -102,7 +102,7 @@ public sealed class CupsPrinters : IComputerPrinters
     /// <summary>Device address without a user name, password and options.</summary>
     internal static string? Shown(string? device) => Uri.TryCreate(device, UriKind.Absolute, out var uri) && uri.Host.Length > 0
         ? $"{uri.Scheme}://{uri.Host}{(uri.Port > 0 ? $":{uri.Port}" : "")}{Uri.UnescapeDataString(uri.AbsolutePath).TrimEnd('/')}"
-        : device?.Split('?')[0];
+        : device?.Split('?')[0].Split('@')[^1];
 
     /// <summary>A stopped or closed queue blocks; problems the printer reports are warnings, the job will show whether they matter.</summary>
     internal static PrinterStatus StatusOf(IppGroup printer)
@@ -143,7 +143,7 @@ public sealed class CupsPrinters : IComputerPrinters
     private async Task<int> SubmitAsync(string printer, PrintFormat format, byte[] data, string title, CancellationToken cancel)
     {
         var request = Request(IppOperation.PrintJob, printer)
-            .Add(IppTag.Name, "job-name", title.Length > 80 ? title[..80] : title)
+            .Add(IppTag.Name, "job-name", Untrusted.Line(title, 80))
             .Add(IppTag.MimeType, "document-format", format == PrintFormat.Zpl ? "application/vnd.cups-raw" : "application/pdf");
         if (format == PrintFormat.Pdf)
         {

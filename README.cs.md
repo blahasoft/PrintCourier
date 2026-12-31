@@ -89,13 +89,21 @@ Otevřete http://localhost:5080, vytvořte kód a v PrintCourieru zadejte adresu
 ## Bezpečnost
 
 - Místní rozhraní poslouchá jen na `127.0.0.1`. Web může tisknout, až když to uživatel myší povolí v okně agenta. Odpověď si agent
-  pamatuje a v nabídce ji jde vzít zpět.
+  pamatuje a v nabídce ji jde vzít zpět, tím se web i odpojí.
+- **Povolený web a spárovaný server můžou vytisknout cokoli na kterékoli tiskárně počítače** a vidí jeho název a názvy, ovladače,
+  adresy a stav tiskáren. Povolujte jen to, čemu věříte. Příkazy kancelářských tiskáren (PJL, PostScript) agent odmítne.
+- Programy na stejném počítači můžou tisknout bez ptaní. Mohly by i bez PrintCourieru.
 - Se serverem mluví agent jen přes `https`. Klíč ze spárování je ve Windows zašifrovaný pro přihlášeného uživatele, na Linuxu ho
   smí číst jen uživatel sám.
 - V logu jsou názvy tiskáren a webů, nikdy obsah štítků.
 - Nikomu dalšímu agent nic neposílá. Jednou denně se zeptá GitHubu na poslední verzi; vypne to proměnná prostředí
   `PRINTCOURIER_NO_UPDATES=1`. Ve Windows nainstaluje jen aktualizaci podepsanou stejným vydavatelem.
-- Našli jste bezpečnostní chybu? [Nahlaste ji prosím soukromě](https://github.com/blahasoft/PrintCourier/security/advisories/new).
+- Našli jste bezpečnostní chybu? Nahlaste ji prosím soukromě, postup je v [SECURITY.md](SECURITY.md).
+
+## Kontakt
+
+Dotazy, pomoc s připojením vašeho softwaru nebo jiné licenční podmínky: [info@blahasoft.cz](mailto:info@blahasoft.cz). Potíže
+a nápady, které se hodí i ostatním, patří do [Issues](https://github.com/blahasoft/PrintCourier/issues).
 
 ## Sestavení
 
@@ -114,7 +122,8 @@ Co je ve které složce, ukazuje tabulka v [anglickém README](README.md#build).
 
 - **Smíte** PrintCourier používat zdarma i ve firmě, připojit k němu vlastní software, instalovat ho svým zákazníkům, číst a měnit
   kód.
-- **Nesmíte** z něj udělat konkurenční produkt, například jiného tiskového agenta nebo tiskovou službu.
+- **Nesmíte** z něj udělat konkurenční produkt, například jiného tiskového agenta nebo tiskovou službu. Pokud to potřebujete,
+  napište na [info@blahasoft.cz](mailto:info@blahasoft.cz).
 - Knihovna pro webové stránky a ukázkový server mají licenci MIT, zkopírujte si je, kam potřebujete.
 
 Přesné podmínky jsou v [LICENSE.md](LICENSE.md) (anglicky, PolyForm Shield 1.0.0 s dodatečným svolením).

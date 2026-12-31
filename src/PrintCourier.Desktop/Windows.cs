@@ -157,6 +157,7 @@ internal sealed class SiteWindow : Window
                     Text = Lang.T("This web site wants to print on the printers of this computer without a print dialog. Allow it only if you know the site.",
                         "Tento web chce tisknout na tiskárnách tohoto počítače bez dialogu tisku. Povolte to jen webu, který znáte."),
                 },
+                new TextBlock { Text = ApprovedSites.Warning(site), IsVisible = ApprovedSites.Warning(site) is not null, TextWrapping = TextWrapping.Wrap },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0), Children = { allow, deny } },
             },
         };

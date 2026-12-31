@@ -11,7 +11,7 @@ namespace PrintCourier;
 /// printcourier.js) gets "hello" with the printers and sends "print".
 /// <list type="bullet">
 /// <item>It listens on 127.0.0.1 only and accepts only the Host 127.0.0.1 or localhost (against DNS rebinding).</item>
-/// <item>The user has to approve a site (Origin) once, a denied one gets 403. Origin "null" (a file, a sandbox) is refused. A
+/// <item>The user has to approve a site (Origin) once, a denied one gets 403. Taking the approval back ends its connections. Origin "null" (a file, a sandbox) is refused. A
 /// connection without Origin is a program on this computer - browsers always send it - and is allowed.</item>
 /// <item>GET / is a demo page and GET /printcourier.js the library; there is nothing else.</item>
 /// </list>
@@ -20,6 +20,9 @@ public sealed class LocalInterface(PrintSession session, ISiteApproval approval,
 {
     /// <summary>Ports the agent tries to listen on and the library tries to connect to, in this order.</summary>
     public static readonly IReadOnlyList<int> Ports = [8743, 8744, 8745];
+
+    /// <summary>Connections at the same time; more of them are closed, so that nobody uses up everything the system allows.</summary>
+    public const int MaxConnections = 200;
 
     private readonly IReadOnlyList<int> ports = ports ?? Ports;
 
@@ -40,8 +43,26 @@ public sealed class LocalInterface(PrintSession session, ISiteApproval approval,
         {
             while (true)
             {
-                var client = await listener.AcceptTcpClientAsync(cancel);
+                TcpClient client;
+                try
+                {
+                    client = await listener.AcceptTcpClientAsync(cancel);
+                }
+                catch (SocketException ex)
+                {
+                    // e.g. too many open files: it passes, the agent has to survive it
+                    log(Lang.T($"Local interface: {ex.Message}", $"Místní rozhraní: {ex.Message}"));
+                    await Task.Delay(1000, cancel);
+                    continue;
+                }
+
                 connections.RemoveAll(t => t.IsCompleted);
+                if (connections.Count >= MaxConnections)
+                {
+                    client.Dispose();
+                    continue;
+                }
+
                 connections.Add(ServeAsync(client, cancel));
             }
         }
@@ -105,7 +126,8 @@ public sealed class LocalInterface(PrintSession session, ISiteApproval approval,
                 }
                 else if (!await IsAllowedAsync(request["Origin"], cancel))
                 {
-                    log(Lang.T($"Site {request["Origin"]} may not print (denied or not answered).", $"Web {request["Origin"]} nesmí tisknout (zakázaný, nebo uživatel neodpověděl)."));
+                    log(Lang.T($"Site {request["Origin"]} may not print (denied, not answered, or too many questions).",
+                        $"Web {request["Origin"]} nesmí tisknout (zakázaný, bez odpovědi uživatele, nebo je dotazů moc)."));
                     await AnswerAsync(stream, "403 Forbidden", "This site is not allowed to print in PrintCourier.", cancel);
                 }
                 else
@@ -140,8 +162,12 @@ public sealed class LocalInterface(PrintSession session, ISiteApproval approval,
         var origin = request["Origin"];
         await session.RunAsync(socket, MessageCodec.V1, origin is null
             ? Lang.T("from a program on this computer", "program na tomto počítači")
-            : Lang.T($"from site {origin}", $"web {origin}"), null, null, cancel);
+            : Lang.T($"from site {origin}", $"web {origin}"), null, null, cancel,
+            origin is null || IsOwn(origin) ? null : () => approval.IsAllowedNow(ApprovedSites.Normalize(origin)!));
     }
+
+    /// <summary>The demo page of the agent itself. Not "localhost": that can lead to another program, on the IPv6 address.</summary>
+    private bool IsOwn(string origin) => origin == $"http://127.0.0.1:{Port}";
 
     private async Task<bool> IsAllowedAsync(string? origin, CancellationToken cancel)
     {
@@ -150,14 +176,7 @@ public sealed class LocalInterface(PrintSession session, ISiteApproval approval,
             return true;
         }
 
-        if (ApprovedSites.Normalize(origin) is not { } site)
-        {
-            return false;
-        }
-
-        // the demo page of the agent itself
-        var own = new Uri(site);
-        return (own.Scheme == "http" && own.Port == Port && IsLocalHost(own.Authority)) || await approval.IsAllowedAsync(site, cancel);
+        return IsOwn(origin) || (ApprovedSites.Normalize(origin) is { } site && await approval.IsAllowedAsync(site, cancel));
     }
 
     internal static bool IsLocalHost(string? host) => host?.Split(':')[0] is { } name
@@ -185,10 +204,10 @@ public sealed class LocalInterface(PrintSession session, ISiteApproval approval,
         await using var resource = typeof(LocalInterface).Assembly.GetManifestResourceStream($"Web.{file}")!;
         var content = new byte[resource.Length];
         await resource.ReadExactlyAsync(content, cancel);
-        // Any page may import the library straight from the agent; its content is public.
+        // Only for the demo page. Other sites must have their own copy of the library: code taken from a local port could come from
+        // any program that got the port first.
         await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: {type}; charset=utf-8\r\nContent-Length: {content.Length}\r\n"
-            + (file == "printcourier.js" ? "Access-Control-Allow-Origin: *\r\n" : "")
-            + "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n"
+            + "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\n"
             + "Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'none'\r\n"
             + "Connection: close\r\n\r\n"), cancel);
         await stream.WriteAsync(content, cancel);
