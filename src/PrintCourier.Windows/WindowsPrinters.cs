@@ -21,6 +21,9 @@ internal sealed class WindowsPrinters : IComputerPrinters
     /// <summary>The longest side of a page in dots (A4 at 300 dpi has 3508).</summary>
     private const int MaxSide = 4000;
 
+    /// <summary>Pages are drawn into memory before printing starts.</summary>
+    private const int MaxPages = 1000;
+
     private readonly ZebraStatusCache zebras = new();
 
     private sealed record Queue(PrinterInfo Printer, int Jobs, (string Host, int Port)? Address);
@@ -106,6 +109,12 @@ internal sealed class WindowsPrinters : IComputerPrinters
         catch (Exception ex) when (ex is COMException or ArgumentException)
         {
             throw new IOException(Lang.T("The PDF file cannot be opened (it is damaged).", "Soubor PDF nejde otevřít (je poškozený)."), ex);
+        }
+
+        if (document.PageCount > MaxPages)
+        {
+            throw new IOException(Lang.T($"The PDF file has too many pages ({document.PageCount}, at most {MaxPages}).",
+                $"Soubor PDF má příliš mnoho stránek ({document.PageCount}, nejvýš {MaxPages})."));
         }
 
         for (uint i = 0; i < document.PageCount; i++)

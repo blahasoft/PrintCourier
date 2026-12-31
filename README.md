@@ -90,13 +90,21 @@ Open http://localhost:5080, create a code, and type the address and the code in 
 ## Security
 
 - The local interface listens only on `127.0.0.1`. A site can print only after the user allows it, with the mouse, in a window of
-  the agent. The answer is remembered and can be taken back in the menu.
+  the agent. The answer is remembered and can be taken back in the menu, which also ends the connections of the site.
+- **An allowed site and a paired server can print anything on any printer of the computer**, and they see its name and the names,
+  drivers, addresses and status of its printers. Allow only what you trust. Commands of office printers (PJL, PostScript) are refused.
+- Programs on the same computer can print without asking. They could print without PrintCourier as well.
 - The agent talks to your server only over `https`. The key it gets when it is paired is encrypted for the current user on Windows,
   and readable only by the user on Linux.
 - The log has names of printers and sites, never the content of labels.
 - The agent sends nothing to anybody else. Once a day it asks GitHub for the latest version; set the environment variable
   `PRINTCOURIER_NO_UPDATES=1` to turn that off. On Windows it installs only an update signed by the same publisher.
-- Found a vulnerability? Please [report it privately](https://github.com/blahasoft/PrintCourier/security/advisories/new).
+- Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## Contact
+
+Questions, help with connecting your software, or other terms of use: [info@blahasoft.cz](mailto:info@blahasoft.cz). Problems and
+ideas that others should see as well belong to [Issues](https://github.com/blahasoft/PrintCourier/issues).
 
 ## Build
 
@@ -121,7 +129,8 @@ dotnet test tests/PrintCourier.Tests
 
 - **You may** use PrintCourier for free, also in a company, connect your own software to it, install it at your customers, read and
   change the code.
-- **You may not** use it to offer a competing product, such as another print agent or a printing service.
+- **You may not** use it to offer a competing product, such as another print agent or a printing service. If you need that, write to
+  [info@blahasoft.cz](mailto:info@blahasoft.cz).
 - The library for web pages and the sample server are under the MIT license, copy them wherever you need.
 
 The exact terms are in [LICENSE.md](LICENSE.md) (PolyForm Shield 1.0.0 with an additional permission).

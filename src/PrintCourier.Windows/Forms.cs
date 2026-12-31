@@ -67,10 +67,11 @@ internal sealed class SiteForm : Form
         memory.ForeColor = SystemColors.GrayText;
         var buttons = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 12, 0, 0) };
         buttons.Controls.AddRange([allow, deny]);
-        Controls.Add(FormLayout.Column(name,
+        Controls.Add(FormLayout.Column([name,
             FormLayout.Text(Lang.T("This web site wants to print on the printers of this computer without a print dialog. Allow it only if you know the site.",
                 "Tento web chce tisknout na tiskárnách tohoto počítače bez dialogu tisku. Povolte to jen webu, který znáte.")),
-            memory, buttons));
+            .. ApprovedSites.Warning(site) is { } warning ? [FormLayout.Text(warning)] : Array.Empty<Control>(),
+            memory, buttons]));
         allow.Click += (_, _) => Finish(true);
         deny.Click += (_, _) => Finish(false);
         delay.Tick += (_, _) =>

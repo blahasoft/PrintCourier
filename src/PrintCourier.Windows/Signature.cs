@@ -2,6 +2,9 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
+// Libraries of Windows only from System32: the program is first run from the folder with downloads, where anything can be.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace PrintCourier.WindowsApp;
 
 /// <summary>
@@ -40,6 +43,8 @@ internal static class Signature
             {
                 StructSize = (uint)Marshal.SizeOf<WinTrustData>(),
                 UiChoice = 2, // WTD_UI_NONE
+                RevocationChecks = 1, // WTD_REVOKE_WHOLECHAIN: a stolen certificate gets revoked
+                ProvFlags = 0x80 | 0x2000, // WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT, WTD_DISABLE_MD2_MD4
                 UnionChoice = 1, // WTD_CHOICE_FILE
                 FileInfo = memory,
             };

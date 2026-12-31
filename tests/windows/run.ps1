@@ -108,6 +108,14 @@ try {
     $r = Send-Job $socket zpl $zpl; Start-Sleep -Seconds 1
     Check 'ZPL' ($r.ok -and (Get-PrintedSize) -eq $zpl.Length) "ok=$($r.ok) $($r.error) $($r.Seconds) s, $(Get-PrintedSize) bytes"
 
+    $size = Get-PrintedSize
+    $r = Send-Job $socket zpl ([Text.Encoding]::ASCII.GetBytes("$([char]27)%-12345X@PJL INFO STATUS"))
+    Check 'commands for another printer' (-not $r.ok -and (Get-PrintedSize) -eq $size) $r.error
+
+    # The update compares these two with the offered release.
+    $info = $exe.VersionInfo
+    Check 'name and version of the program' ($info.ProductName -eq 'PrintCourier' -and $info.ProductVersion -eq $hello.version) "$($info.ProductName) $($info.ProductVersion)"
+
     Add-Type -AssemblyName System.Drawing
     $stream = 'BT /F1 30 Tf 40 200 Td (PrintCourier PDF) Tj ET'
     $parts = "<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",

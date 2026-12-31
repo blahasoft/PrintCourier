@@ -7,6 +7,7 @@
 3. Linux: `packaging/linux/build.sh x64` and `packaging/linux/build.sh arm64` create the `.tar.gz` and `.deb` files in `dist/`.
 4. Create a GitHub release with the tag `v<version>` and attach `PrintCourier.exe` and the Linux files. Keep the name
    `PrintCourier.exe`: agents on Windows look for it in the latest release, compare its SHA-256 with the one GitHub shows, check
-   that it is signed by the same publisher, and install it. A draft or a pre-release is not offered to anybody.
+   that it is signed by the same publisher (tested by `tests/windows/signature.ps1`) and that it really is PrintCourier of the
+   version in the tag, and install it. A draft or a pre-release is not offered to anybody.
 
 Agents look for a new version a minute after they start and then once a day.

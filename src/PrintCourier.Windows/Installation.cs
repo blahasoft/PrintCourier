@@ -107,7 +107,7 @@ internal static class Installation
         }
 
         // A running program cannot delete itself: the command line does it a moment later.
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/c timeout /t 3 /nobreak > nul & rmdir /s /q \"{Folder}\"")
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c timeout /t 3 /nobreak > nul & rmdir /s /q \"{Folder}\"")
         {
             CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath(),
         });

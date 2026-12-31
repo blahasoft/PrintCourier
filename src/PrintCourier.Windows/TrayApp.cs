@@ -194,6 +194,15 @@ internal sealed class TrayApp : ApplicationContext
                 return true;
             }
 
+            var program = FileVersionInfo.GetVersionInfo(Installation.NewExe);
+            if (!Updates.IsOffered(program.ProductName, program.ProductVersion, update))
+            {
+                File.Delete(Installation.NewExe);
+                log.Write(Lang.T($"The new version is {program.ProductName} {program.ProductVersion} in fact, it is not used.",
+                    $"Nová verze je ve skutečnosti {program.ProductName} {program.ProductVersion}, nepoužije se."));
+                return true;
+            }
+
             Installation.ReplaceWithNew();
             await agent.FinishPrintingAsync();
             Installation.Start("--updated");

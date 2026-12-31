@@ -97,10 +97,10 @@ public sealed class LocalInterfaceTests : IAsyncDisposable
         var local = await StartAsync(_ => false);
         using var program = await ConnectAsync(local, null);
         using var demo = await ConnectAsync(local, $"http://127.0.0.1:{local.Port}");
-        using var otherPort = await ConnectAsync(local, "http://127.0.0.1:1");
+        using var otherPort = await ConnectAsync(local, $"http://localhost:{local.Port}");
         Assert.Equal((WebSocketState.Open, WebSocketState.Open), (program.State, demo.State));
         Assert.Equal(HttpStatusCode.Forbidden, otherPort.HttpStatusCode);
-        Assert.Equal(["http://127.0.0.1:1"], asked);
+        Assert.Equal([$"http://localhost:{local.Port}"], asked);
     }
 
     [Fact]
@@ -121,7 +121,8 @@ public sealed class LocalInterfaceTests : IAsyncDisposable
         Assert.Contains("default-src 'self'", demo.Headers.GetValues("Content-Security-Policy").Single());
         Assert.False(demo.Headers.Contains("Access-Control-Allow-Origin"));
         using var library = await http.GetAsync("printcourier.js?v=1");
-        Assert.Equal("*", library.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.False(library.Headers.Contains("Access-Control-Allow-Origin"));
+        Assert.Equal("same-origin", library.Headers.GetValues("Cross-Origin-Resource-Policy").Single());
         Assert.Contains("export async function connect", await library.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("demo.js")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("settings.json")).StatusCode);
@@ -150,12 +151,13 @@ public sealed class ApprovedSitesTests
         var answers = new Queue<bool?>([null, true]);
         var asked = 0;
         var gate = new TaskCompletionSource();
+        var clock = new SecurityTests.Clock();
         var sites = new ApprovedSites(file, async (_, _) =>
         {
             asked++;
             await gate.Task;
             return answers.Dequeue();
-        });
+        }, clock);
         var first = sites.IsAllowedAsync("https://a.example", default);
         var second = sites.IsAllowedAsync("https://a.example", default);
         gate.SetResult();
@@ -163,6 +165,7 @@ public sealed class ApprovedSitesTests
         Assert.False(await second);
         Assert.Equal(1, asked);
         Assert.Empty(sites.Decisions);
+        clock.Now += ApprovedSites.Pause;
         Assert.True(await sites.IsAllowedAsync("https://a.example", default));
 
         // another program (the command line) changes the same file
@@ -181,6 +184,9 @@ public sealed class ApprovedSitesTests
     [Theory]
     [InlineData("https://shop.example/page?x=1", "https://shop.example")]
     [InlineData("http://localhost:8080", "http://localhost:8080")]
+    [InlineData("https://user:x@Shop.example:443", "https://shop.example")]
+    [InlineData("https://příklad.example", "https://xn--pklad-zsa96e.example")]
+    [InlineData("http://[::1]:80/", "http://[::1]")]
     [InlineData("shop.example", null)]
     [InlineData("null", null)]
     public void Normalizes_addresses(string address, string? site) => Assert.Equal(site, ApprovedSites.Normalize(address));

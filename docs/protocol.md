@@ -52,11 +52,18 @@ Sec-WebSocket-Protocol: printcourier.v1
 
 `ws://127.0.0.1:8743/` with the subprotocol `printcourier.v1`; when the port is taken, the agent uses 8744 or 8745. The first
 time a site (its `Origin`) connects, the agent asks the user, and the connection waits for the answer. A denied site gets 403.
-After connecting, the agent sends `hello` and the page may send `print`; `welcome`, `ping` and `goodbye` are not used.
+After connecting, the agent sends `hello` and the page may send `print`; `welcome`, `ping` and `goodbye` are not used. When the user
+takes the permission back, the agent ends the connection.
+
+The agent asks about one site at a time. A site that got no answer is asked about again after a minute at the earliest, and after
+five refused questions in ten minutes the agent asks nothing for a while; until then such sites get 403.
 
 A page on the internet has to be on `https`. Chrome asks the user once whether the site may access devices on the local network.
 
 A program on the same computer can connect as well. It sends no `Origin`, so the agent does not ask.
+
+Have your own copy of `printcourier.js` on your site. The agent does not give it to other sites on purpose: code loaded from a
+local port could come from any program that got the port first.
 
 ## Messages
 
@@ -99,12 +106,13 @@ every job.
 ```
 
 - `id`: string or number of your choice, unique in the connection.
-- `format`: `zpl` goes to the printer unchanged, `pdf` is rendered by the printer driver on the paper set for the printer. Every
+- `format`: `zpl` goes to the printer unchanged (data with PJL or PostScript commands is refused), `pdf` is rendered by the printer driver on the paper set for the printer. Every
   page fills the paper and keeps its proportions.
 - `data`: the file in base64.
-- `title`: name of the job in the print queue (optional).
+- `title`: name of the job in the print queue (optional, at most 80 characters are used).
 
-Jobs are printed one at a time, in the order they came.
+Jobs are printed one at a time, in the order they came. At most 1000 jobs and 96 MB of data (in base64) can wait in one connection;
+the agent refuses the others with `notReady`.
 
 ### `printed` (agent)
 

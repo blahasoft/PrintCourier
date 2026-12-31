@@ -31,7 +31,7 @@ public sealed class ServerClientTests
                 await peer.SendAsync("""{"type":"welcome","anything":1}""");
                 await peer.SendAsync($$"""{"type":"print","id":"a","printer":"Zebra","format":"zpl","title":"First","data":"{{Net.Base64("^XA^XZ")}}"}""");
                 await peer.SendAsync("""{"type":"future"}""");
-                await peer.SendAsync($$"""{"type":"print","id":"b","printer":"Off","format":"pdf","data":"{{Net.Base64("%PDF")}}"}""");
+                await peer.SendAsync($$"""{"type":"print","id":"b","printer":"Off","format":"pdf","data":"{{Net.Base64("%PDF-1.7")}}"}""");
                 await peer.SendAsync("""{"type":"print","id":"c","printer":"Zebra","format":"zpl","data":"***"}""");
                 Assert.Equal("""{"type":"printed","id":"a","ok":true,"notReady":false}""", (await peer.ReceiveAsync())!.ToJsonString());
                 Assert.Equal("""{"type":"printed","id":"b","ok":false,"error":"Turned off.","notReady":true}""", (await peer.ReceiveAsync())!.ToJsonString());

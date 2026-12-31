@@ -118,7 +118,10 @@ public sealed class AgentApp : IDisposable
 
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+            {
+                Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 1024 * 1024,
+            };
             var pairing = await ServerClient.PairAsync(http, server, code, cancel);
             store.Save(pairing);
             log(Lang.T($"Paired with {pairing.Server.Authority} ({pairing.Name}).", $"Spárováno s {pairing.Server.Authority} ({pairing.Name})."));
