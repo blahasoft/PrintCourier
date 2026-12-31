@@ -93,6 +93,9 @@ $exe = Get-ChildItem (Join-Path $root 'src\PrintCourier.Windows\bin\Debug') -Rec
 $zpl = [Text.Encoding]::ASCII.GetBytes('^XA^CF0,40^FO40,40^FDPrintCourier^FS^XZ')
 $script:id = 0
 $agent = $null
+# The test allows its made-up site; afterwards the decisions of the user are as they were.
+$sites = Join-Path $env:LOCALAPPDATA 'PrintCourier\sites.json'
+$sitesBefore = if (Test-Path $sites) { [IO.File]::ReadAllBytes($sites) } else { $null }
 try {
     Start-Zebra ok
     $agent = Start-Process $exe.FullName -ArgumentList '--portable' -PassThru
@@ -141,7 +144,7 @@ try {
     Check 'empty queue' (@(Get-PrintJob -PrinterName $Printer).Count -eq 0) "$(@(Get-PrintJob -PrinterName $Printer).Count) jobs"
 
     # An unknown site: a window asks, the keyboard does nothing, the button allows.
-    $site = 'https://shop.example'
+    $site = "https://test-$([Guid]::NewGuid().ToString('N')).example"
     $c = Connect $site; Start-Sleep -Seconds 3
     $byProcess = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, $agent.Id)
     $window = [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $byProcess) | Where-Object { $_.Current.Name -like '*printing from the web*' } | Select-Object -First 1
@@ -166,6 +169,7 @@ finally {
         Check 'quit' ($agent.WaitForExit(10000)) "exited=$($agent.HasExited)"
         if (-not $agent.HasExited) { Stop-Process -Id $agent.Id -Force }
     }
+    if ($sitesBefore) { [IO.File]::WriteAllBytes($sites, $sitesBefore) } else { Remove-Item $sites -ErrorAction SilentlyContinue }
     Get-Content (Join-Path $env:LOCALAPPDATA "PrintCourier\log\agent-$(Get-Date -Format yyyyMMdd).log") -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -Last 25
 }
 Write-Host $(if ($script:failed) { "$script:failed checks failed" } else { 'All checks passed.' })
