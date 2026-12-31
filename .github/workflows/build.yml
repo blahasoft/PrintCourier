@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   build:
+    # Free on a public repository; a private one would use up the paid minutes of the account.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
