@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything that does not depend on the operating system: protocol, server connection, local interface for web
+       pages, approved sites, printer status rules and update check. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PrintCourier</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrintCourier.Tests" />
+    <InternalsVisibleTo Include="PrintCourier" />
+    <EmbeddedResource Include="Web\printcourier.js" LogicalName="Web.printcourier.js" />
+    <EmbeddedResource Include="Web\demo.html" LogicalName="Web.demo.html" />
+    <EmbeddedResource Include="Web\demo.js" LogicalName="Web.demo.js" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+/dist/
+
+# Keys of the sample server
+agents.json

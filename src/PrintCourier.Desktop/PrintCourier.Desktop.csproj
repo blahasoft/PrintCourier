@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The agent for Linux (macOS is planned): tray icon and windows in Avalonia, printing through CUPS, and a command line that
+       also works on computers without a screen. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>printcourier</AssemblyName>
+    <RootNamespace>PrintCourier.Desktop</RootNamespace>
+    <!-- No dependency on the ICU library of the system. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Windows has its own program, PrintCourier.Windows. -->
+    <AssemblyAttribute Include="System.Runtime.Versioning.UnsupportedOSPlatformAttribute">
+      <_Parameter1>windows</_Parameter1>
+    </AssemblyAttribute>
+    <AvaloniaResource Include="Assets\*.png" />
+    <ProjectReference Include="..\PrintCourier.Core\PrintCourier.Core.csproj" />
+  </ItemGroup>
+
+</Project>

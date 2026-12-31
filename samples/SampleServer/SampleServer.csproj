@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- A small server the agent can be paired with. It has no reference to the agent: everything it needs is in Program.cs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SampleServer</RootNamespace>
+  </PropertyGroup>
+
+</Project>

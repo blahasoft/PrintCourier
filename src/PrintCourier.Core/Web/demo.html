@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PrintCourier</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: light dark; --line: #8884; --bad: #c5221f; --good: #1b7f3b; }
+    @media (prefers-color-scheme: dark) { :root { --bad: #ff8a80; --good: #7bd88f; } }
+    body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
+    h1 { font-size: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    label { display: block; margin: .8rem 0 .2rem; }
+    select, textarea, input, button { font: inherit; max-width: 100%; }
+    textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; }
+    button { margin-top: 1rem; padding: .4rem 1.2rem; }
+    .bad { color: var(--bad); }
+    .good { color: var(--good); }
+  </style>
+</head>
+<body>
+  <h1>PrintCourier</h1>
+  <p id="state" role="status"></p>
+  <table>
+    <thead><tr><th data-t="printer"></th><th data-t="driver"></th><th data-t="status"></th></tr></thead>
+    <tbody id="printers"></tbody>
+  </table>
+  <form id="form">
+    <label for="printer" data-t="printer"></label>
+    <select id="printer" required></select>
+    <label for="format" data-t="format"></label>
+    <select id="format">
+      <option value="zpl">ZPL (Zebra)</option>
+      <option value="pdf">PDF</option>
+    </select>
+    <div id="zpl">
+      <label for="text">ZPL</label>
+      <textarea id="text" rows="6" spellcheck="false">^XA^CI28
+^FO40,40^A0N,50,50^FDPrintCourier^FS
+^FO40,110^A0N,30,30^FDTest label^FS
+^XZ</textarea>
+    </div>
+    <div id="pdf" hidden>
+      <label for="file" data-t="file"></label>
+      <input id="file" type="file" accept="application/pdf">
+    </div>
+    <button type="submit" data-t="print"></button>
+  </form>
+  <p id="result" role="status"></p>
+  <p><span data-t="library"></span> <a href="/printcourier.js"><code>printcourier.js</code></a></p>
+  <script type="module" src="/demo.js"></script>
+</body>
+</html>

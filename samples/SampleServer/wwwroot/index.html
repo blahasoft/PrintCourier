@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintCourier sample server</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  button { font: inherit; padding: .4rem 1rem; } select, textarea { font: inherit; width: 100%; box-sizing: border-box; margin: .3rem 0 .8rem; }
+  textarea { font-family: ui-monospace, monospace; font-size: .9rem; } code { font-size: 1.4rem; letter-spacing: .1em; }
+  .bad { color: #a8321f; } .good { color: #1f7a3d; }
+</style>
+</head>
+<body>
+<h1>PrintCourier sample server</h1>
+
+<h2>Pair a computer</h2>
+<p>Create a code and type it in PrintCourier on the other computer, with the address of this server.</p>
+<p><button id="create">Create a code</button> <code id="code"></code></p>
+
+<h2>Print</h2>
+<form id="form">
+  <label>Printer <select id="printer" required></select></label>
+  <label>ZPL <textarea id="zpl" rows="4">^XA^CF0,40^FO40,40^FDHello from the server^FS^FO40,100^BCN,80^FD12345678^FS^XZ</textarea></label>
+  <label>or a PDF file <input type="file" id="file" accept="application/pdf"></label>
+  <p><button>Print</button> <span id="result" role="status"></span></p>
+</form>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+$('create').addEventListener('click', async () => {
+  $('code').textContent = (await (await fetch('/api/code', { method: 'POST' })).json()).code;
+});
+
+async function refresh() {
+  const agents = await (await fetch('/api/agents')).json();
+  const chosen = $('printer').value;
+  $('printer').replaceChildren(...agents.flatMap(a => (a.printers ?? []).map(p => {
+    const value = JSON.stringify([a.id, p.name]);
+    const state = p.status && p.status.code !== 'ready' ? ` – ${p.status.text ?? p.status.code}` : '';
+    return new Option(`${a.computer}: ${p.name}${state}`, value, false, value === chosen);
+  })));
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const [agent, printer] = JSON.parse($('printer').value);
+  const file = $('file').files[0];
+  const bytes = file ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode($('zpl').value);
+  let binary = '';
+  bytes.forEach(b => { binary += String.fromCharCode(b); });
+  $('result').textContent = 'Printing…';
+  $('result').className = '';
+  const answer = await fetch('/api/print', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ agent, printer, format: file ? 'pdf' : 'zpl', data: btoa(binary), title: 'Sample server' }),
+  });
+  $('result').textContent = answer.ok ? 'Printed.' : (await answer.json()).detail;
+  $('result').className = answer.ok ? 'good' : 'bad';
+});
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

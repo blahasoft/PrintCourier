@@ -1,0 +1,12 @@
+# Computers without a screen: systemctl --user enable --now printcourier && loginctl enable-linger
+[Unit]
+Description=PrintCourier print agent
+After=network-online.target
+
+[Service]
+ExecStart=printcourier service
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

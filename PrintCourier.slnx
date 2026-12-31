@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/PrintCourier.Core/PrintCourier.Core.csproj" />
+  <Project Path="src/PrintCourier.Windows/PrintCourier.Windows.csproj" />
+  <Project Path="src/PrintCourier.Desktop/PrintCourier.Desktop.csproj" />
+  <Project Path="tests/PrintCourier.Tests/PrintCourier.Tests.csproj" />
+  <Project Path="samples/SampleServer/SampleServer.csproj" />
+</Solution>

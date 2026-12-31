@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PrintCourier
+GenericName=Print agent
+GenericName[cs]=Tiskový agent
+Comment=Prints labels and PDF files from web pages and servers without a dialog
+Comment[cs]=Tiskne štítky a PDF z webových stránek a serverů bez dialogu
+Exec=printcourier
+Icon=printcourier
+Categories=Utility;Printing;
+Keywords=print;label;zebra;zpl;tisk;štítky;
+StartupNotify=false

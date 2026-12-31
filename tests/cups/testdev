@@ -1,0 +1,12 @@
+#!/bin/sh
+# CUPS backend that writes what it gets to /tmp/out/<name>.bin, the way a USB printer would take it.
+# /tmp/out/<name>.mode: "empty" = out of paper, "gone" = unplugged, "slow" = prints for 25 s, "fail" = error.
+[ $# -eq 0 ] && { echo 'direct testdev "Test" "Test device"'; exit 0; }
+name=${DEVICE_URI#testdev:/}
+case $(cat "/tmp/out/$name.mode" 2>/dev/null) in
+  empty) echo "STATE: +media-empty-error" >&2; sleep 600 ;;
+  gone) echo "INFO: Waiting for printer to become available." >&2; sleep 600 ;;
+  slow) echo "INFO: Sending data to printer." >&2; sleep 25 ;;
+  fail) echo "ERROR: Unable to send data to printer." >&2; exit 4 ;;
+esac
+cat ${6:+"$6"} >> "/tmp/out/$name.bin"
