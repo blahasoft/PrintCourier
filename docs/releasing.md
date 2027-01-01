@@ -9,5 +9,8 @@
    `PrintCourier.exe`: agents on Windows look for it in the latest release, compare its SHA-256 with the one GitHub shows, check
    that it is signed by the same publisher (tested by `tests/windows/signature.ps1`) and that it really is PrintCourier of the
    version in the tag, and install it. A draft or a pre-release is not offered to anybody.
+   Uploading in the browser can fail for the Linux files and leave them unfinished. The command line works:
+   `gh release upload v<version> <files> --repo blahasoft/PrintCourier`.
+5. Check that GitHub shows the same SHA-256 for every file as `sha256sum` (`Get-FileHash` on Windows) does for the built one.
 
 Agents look for a new version a minute after they start and then once a day.
