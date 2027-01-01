@@ -29,7 +29,7 @@ a ukáže ikonu vedle hodin. Aktualizuje se sám. Na víc počítačů ho nasad�
 
 **Linux (x64, arm64) s CUPS:**
 
-- Ubuntu, Debian: `sudo apt install ./printcourier_2.0.0_amd64.deb`, potom spusťte PrintCourier z nabídky aplikací.
+- Ubuntu, Debian: `sudo apt install ./printcourier_*_amd64.deb`, potom spusťte PrintCourier z nabídky aplikací.
 - Ostatní: rozbalte `.tar.gz` a spusťte `./install.sh` (pro přihlášeného uživatele, bez práv správce).
 - Počítač bez obrazovky: `printcourier pair https://vas-server KÓD`, potom
   `systemctl --user enable --now printcourier` a `loginctl enable-linger`.

@@ -13,6 +13,9 @@ internal static class Installation
     /// <summary>Event that asks the running agent to quit.</summary>
     public const string QuitEvent = @"Local\PrintCourier.Quit";
 
+    /// <summary>Older versions start the downloaded one with it: never rename it.</summary>
+    public const string UpdateArgument = "--update";
+
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PrintCourier";
 
@@ -24,6 +27,9 @@ internal static class Installation
 
     public static string NewExe => Path.Combine(Folder, "PrintCourier.new.exe");
 
+    private static string CopyExe => Path.Combine(Folder, "PrintCourier.copy.exe");
+
+    /// <summary>Version 2.0.0 renamed itself to this during an update.</summary>
     private static string OldExe => Path.Combine(Folder, "PrintCourier.old.exe");
 
     public static string Data => Path.Combine(LocalData, AgentApp.Name);
@@ -64,7 +70,7 @@ internal static class Installation
             StopRunning(QuitEvent, Program.InstanceLock);
             ExpediceTisk.TakeOver();
             Directory.CreateDirectory(Folder);
-            Retry(() => File.Copy(Environment.ProcessPath!, Exe, overwrite: true));
+            CopyOverInstalled();
             WriteUninstall();
             CreateShortcut();
             if (!update)
@@ -113,24 +119,46 @@ internal static class Installation
         });
     }
 
-    /// <summary>Puts the downloaded version in place of the running one (Windows lets a running file be renamed).</summary>
-    public static void ReplaceWithNew()
+    /// <summary>
+    /// Starts the downloaded version, which then replaces this one. The running program must not rename or replace its own file:
+    /// .NET keeps loading its parts from it.
+    /// </summary>
+    public static Process StartUpdate() => Start(NewExe, UpdateArgument);
+
+    /// <summary>
+    /// The downloaded version takes over: asks the running one to quit, puts itself in its place and starts. Nobody has to be at the
+    /// computer, so an error goes to the log and the previous version is started again.
+    /// </summary>
+    public static bool Update()
     {
-        File.Delete(OldExe);
-        File.Move(Exe, OldExe);
+        StopRunning(QuitEvent, Program.InstanceLock);
+        var updated = false;
         try
         {
-            File.Move(NewExe, Exe);
+            CopyOverInstalled();
+            updated = true;
+            WriteUninstall();
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            File.Move(OldExe, Exe);
-            throw;
+            new DailyLog(Log).Write(Lang.T($"The update failed: {ex.Message}", $"Aktualizace se nepovedla: {ex.Message}"));
         }
+
+        Start("--updated");
+        return updated;
     }
 
-    public static void Start(string argument) =>
-        Process.Start(new ProcessStartInfo(Exe, argument) { UseShellExecute = false, WorkingDirectory = Folder })?.Dispose();
+    public static void Start(string argument) => Start(Exe, argument).Dispose();
+
+    private static Process Start(string file, string argument) =>
+        Process.Start(new ProcessStartInfo(file, argument) { UseShellExecute = false, WorkingDirectory = Folder })!;
+
+    /// <summary>The installed file is replaced at once, so a full disk or a lost computer cannot leave a half of it.</summary>
+    private static void CopyOverInstalled()
+    {
+        File.Copy(Environment.ProcessPath!, CopyExe, overwrite: true);
+        Retry(() => File.Move(CopyExe, Exe, overwrite: true)); // the previous version may still be quitting
+    }
 
     /// <summary>After an update or installation: removes what the previous version left, in the background.</summary>
     public static void CleanUp()
@@ -138,7 +166,11 @@ internal static class Installation
         if (File.Exists(OldExe))
         {
             WriteUninstall();
-            _ = Task.Run(() => TryRetry(() => File.Delete(OldExe)));
+        }
+
+        foreach (var file in new[] { OldExe, NewExe, CopyExe }.Where(File.Exists))
+        {
+            _ = Task.Run(() => TryRetry(() => File.Delete(file)));
         }
 
         _ = Task.Run(() => TryRetry(ExpediceTisk.Remove));

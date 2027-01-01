@@ -4,9 +4,10 @@ namespace PrintCourier.WindowsApp;
 
 /// <summary>
 /// A downloaded file installs itself and starts the installed copy, which runs once for a user as an icon next to the clock.
-/// Arguments: --uninstall (from Settings > Apps), --installed (first start of the installed copy), --updated (start after an
-/// update), --portable (run without installation, for development), --pair SERVER CODE (pairs the computer first, for mass
-/// deployment; exit code 2 = it failed, the reason is in the log).
+/// Arguments: --uninstall (from Settings > Apps), --installed (first start of the installed copy), --update (a downloaded update
+/// takes over from the running version), --updated (start after an update), --portable (run without installation, for
+/// development), --pair SERVER CODE (pairs the computer first, for mass deployment; exit code 2 = it failed, the reason is in
+/// the log).
 /// </summary>
 internal static class Program
 {
@@ -32,7 +33,7 @@ internal static class Program
 
         if (!Installation.IsInstalled && !args.Contains("--portable"))
         {
-            return Installation.Install() ? 0 : 1;
+            return (args.Contains(Installation.UpdateArgument) ? Installation.Update() : Installation.Install()) ? 0 : 1;
         }
 
         using var single = new Mutex(false, InstanceLock);

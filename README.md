@@ -30,7 +30,7 @@ rights, and shows an icon next to the clock. It updates itself. To set up more c
 
 **Linux (x64, arm64) with CUPS:**
 
-- Ubuntu, Debian: `sudo apt install ./printcourier_2.0.0_amd64.deb`, then start PrintCourier from the menu of applications.
+- Ubuntu, Debian: `sudo apt install ./printcourier_*_amd64.deb`, then start PrintCourier from the menu of applications.
 - Others: unpack the `.tar.gz` and run `./install.sh` (for the current user, without root).
 - A computer without a screen: `printcourier pair https://your-server CODE`, then
   `systemctl --user enable --now printcourier` and `loginctl enable-linger`.

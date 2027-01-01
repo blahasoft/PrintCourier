@@ -178,4 +178,32 @@ public sealed class PrintingTests
         await Task.WhenAll(Enumerable.Range(0, 5).Select(i => sequential.PrintAsync("Z", PrintFormat.Zpl, [], $"{i}", default)));
         Assert.Equal((5, 1), (printers.Jobs.Count, printers.MostAtOnce));
     }
+
+    [Fact]
+    public async Task Printing_goes_on_when_a_new_version_does_not_take_over()
+    {
+        var printers = new FakePrinters();
+        var sequential = new SequentialPrinters(printers);
+        Task? waiting = null;
+        await Assert.ThrowsAsync<InvalidDataException>(() => sequential.HandOverAsync(() =>
+        {
+            waiting = sequential.PrintAsync("Z", PrintFormat.Zpl, [], "during", default);
+            Assert.Empty(printers.Jobs);
+            throw new InvalidDataException("did not start");
+        }));
+        await waiting!.WaitAsync(TimeSpan.FromSeconds(5));
+        await sequential.PrintAsync("Z", PrintFormat.Zpl, [], "after", default).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["during", "after"], printers.Jobs.Select(j => j.Title));
+    }
+
+    [Fact]
+    public async Task No_job_starts_when_the_new_version_takes_over()
+    {
+        var printers = new FakePrinters();
+        var sequential = new SequentialPrinters(printers);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sequential.HandOverAsync(() => Task.FromCanceled(new(canceled: true))));
+        using var soon = new CancellationTokenSource(100);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sequential.PrintAsync("Z", PrintFormat.Zpl, [], "late", soon.Token));
+        Assert.Empty(printers.Jobs);
+    }
 }
