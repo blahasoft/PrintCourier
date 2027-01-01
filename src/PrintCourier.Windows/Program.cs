@@ -5,8 +5,9 @@ namespace PrintCourier.WindowsApp;
 /// <summary>
 /// A downloaded file installs itself and starts the installed copy, which runs once for a user as an icon next to the clock.
 /// Arguments: --uninstall (from Settings > Apps), --installed (first start of the installed copy), --update (a downloaded update
-/// takes over from the running version), --updated (start after an update), --portable (run without installation, for development), --pair SERVER CODE (pairs the computer first, for mass
-/// deployment; exit code 2 = it failed, the reason is in the log).
+/// takes over from the running version), --updated (start after an update), --portable (run without installation, for
+/// development), --pair SERVER CODE (pairs the computer first, for mass deployment; exit code 2 = it failed, the reason is in
+/// the log).
 /// </summary>
 internal static class Program
 {

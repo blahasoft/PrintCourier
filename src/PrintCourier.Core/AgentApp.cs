@@ -146,7 +146,7 @@ public sealed class AgentApp : IDisposable
         log.Write(Lang.T("Pairing removed.", "Spárování zrušeno."));
     }
 
-    /// <summary>Lets the current job finish before the agent restarts; others wait for the new one.</summary>
+    /// <summary>Lets the current job finish before another version takes over; the others wait for it.</summary>
     public Task HandOverAsync(Func<Task> takeOver) => printers.HandOverAsync(takeOver);
 
     private void Connect(Pairing pairing)
