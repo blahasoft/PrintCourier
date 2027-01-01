@@ -147,7 +147,7 @@ public sealed class AgentApp : IDisposable
     }
 
     /// <summary>Lets the current job finish before the agent restarts; others wait for the new one.</summary>
-    public Task FinishPrintingAsync() => printers.FinishAsync();
+    public Task HandOverAsync(Func<Task> takeOver) => printers.HandOverAsync(takeOver);
 
     private void Connect(Pairing pairing)
     {

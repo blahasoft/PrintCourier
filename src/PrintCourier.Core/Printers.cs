@@ -42,8 +42,28 @@ public sealed class SequentialPrinters(IComputerPrinters printers) : IComputerPr
         }
     }
 
-    /// <summary>Waits for the job that is being printed and does not start another one: the agent is about to restart.</summary>
-    public Task FinishAsync() => gate.WaitAsync(TimeSpan.FromMinutes(1));
+    /// <summary>
+    /// Waits for the job that is being printed and holds the others back while another version takes over from this one.
+    /// When that fails, printing goes on.
+    /// </summary>
+    /// <param name="takeOver">Ends with an exception: cancellation = this agent is quitting, anything else = it goes on.</param>
+    public async Task HandOverAsync(Func<Task> takeOver)
+    {
+        var held = await gate.WaitAsync(TimeSpan.FromMinutes(1));
+        try
+        {
+            await takeOver();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (held)
+            {
+                gate.Release();
+            }
+
+            throw;
+        }
+    }
 }
 
 /// <summary>Texts of printing errors shared by all systems.</summary>

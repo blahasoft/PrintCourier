@@ -203,10 +203,13 @@ internal sealed class TrayApp : ApplicationContext
                 return true;
             }
 
-            Installation.ReplaceWithNew();
-            await agent.FinishPrintingAsync();
-            Installation.Start("--updated");
-            ui.Post(_ => Quit(), null);
+            await agent.HandOverAsync(async () =>
+            {
+                using var next = Installation.StartUpdate();
+                await next.WaitForExitAsync(cancel); // it asks this agent to quit, which cancels the waiting
+                throw new InvalidDataException(Lang.T($"the new version did not start (exit code {next.ExitCode}).",
+                    $"nová verze se nespustila (kód {next.ExitCode})."));
+            });
             return true;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or Win32Exception)
